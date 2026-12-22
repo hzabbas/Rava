@@ -40,5 +40,11 @@ builds are published as APK assets by GitHub Actions.
 
 ## Install
 
-Download the latest APK from the Releases page and install it on an Android 8.0
-(API 26) or newer device.
+Download the latest APK from the [Releases](https://github.com/hzabbas/Rava/releases)
+page and install it on an Android 8.0 (API 26) or newer device.
+
+## Releasing
+
+Push a tag such as `v0.2.0`; the Release workflow builds the signed APK and
+publishes it as a release asset. The version name comes from the tag and the
+version code from the workflow run number.
