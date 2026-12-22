@@ -31,6 +31,7 @@ import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.getValue
@@ -39,7 +40,9 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
@@ -55,6 +58,10 @@ import com.rava.music.core.util.hasAudioPermission
 import com.rava.music.data.model.Track
 import com.rava.music.ui.artwork.TrackArtwork
 import com.rava.music.ui.common.EmptyState
+import com.rava.music.ui.dragdrop.CategoryConfirmation
+import com.rava.music.ui.dragdrop.DragDropOverlay
+import com.rava.music.ui.dragdrop.DragState
+import com.rava.music.ui.dragdrop.CategoryDragSource
 
 @Composable
 fun LibraryScreen(
@@ -81,6 +88,13 @@ fun LibraryScreen(
     }
 
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
+    val lastAssigned by viewModel.lastAssigned.collectAsStateWithLifecycle()
+
+    val dragState = remember {
+        DragState { track, categoryId ->
+            if (categoryId != null) viewModel.assignToCategory(track, categoryId)
+        }
+    }
 
     when {
         !hasPermission -> PermissionGate(
@@ -103,11 +117,22 @@ fun LibraryScreen(
             message = "No audio files were found on this device yet.",
         )
 
-        else -> TrackList(
-            tracks = uiState.tracks,
-            nowPlayingId = uiState.nowPlayingId,
-            onTrackClick = viewModel::playTrack,
-        )
+        else -> DragDropOverlay(dragState = dragState, categories = uiState.categories) {
+            TrackList(
+                tracks = uiState.tracks,
+                nowPlayingId = uiState.nowPlayingId,
+                dragState = dragState,
+                onTrackClick = viewModel::playTrack,
+            )
+            lastAssigned?.let { category ->
+                Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+                    CategoryConfirmation(
+                        category = category,
+                        onFinished = viewModel::clearLastAssigned,
+                    )
+                }
+            }
+        }
     }
 }
 
@@ -115,6 +140,7 @@ fun LibraryScreen(
 private fun TrackList(
     tracks: List<Track>,
     nowPlayingId: Long?,
+    dragState: DragState,
     onTrackClick: (Track) -> Unit,
 ) {
     LazyColumn(
@@ -133,17 +159,27 @@ private fun TrackList(
             }
         }
         items(tracks, key = { it.id }) { track ->
-            TrackRow(
-                track = track,
-                isNowPlaying = track.id == nowPlayingId,
-                onClick = { onTrackClick(track) },
-            )
+            CategoryDragSource(track, dragState) { isDragging ->
+                Row(Modifier.alpha(if (isDragging) 0.35f else 1f)) {
+                    TrackRow(
+                        track = track,
+                        isNowPlaying = track.id == nowPlayingId,
+                        isDragging = isDragging,
+                        onClick = { onTrackClick(track) },
+                    )
+                }
+            }
         }
     }
 }
 
 @Composable
-private fun TrackRow(track: Track, isNowPlaying: Boolean, onClick: () -> Unit) {
+private fun TrackRow(
+    track: Track,
+    isNowPlaying: Boolean,
+    isDragging: Boolean,
+    onClick: () -> Unit,
+) {
     val accent = MaterialTheme.colorScheme.primary
     Row(
         verticalAlignment = Alignment.CenterVertically,
@@ -151,8 +187,10 @@ private fun TrackRow(track: Track, isNowPlaying: Boolean, onClick: () -> Unit) {
             .fillMaxWidth()
             .clip(RoundedCornerShape(14.dp))
             .background(
-                if (isNowPlaying) MaterialTheme.colorScheme.surfaceVariant
-                else androidx.compose.ui.graphics.Color.Transparent,
+                when {
+                    isNowPlaying -> MaterialTheme.colorScheme.surfaceVariant
+                    else -> Color.Transparent
+                },
             )
             .clickable(onClick = onClick)
             .padding(horizontal = 8.dp, vertical = 8.dp),
@@ -232,7 +270,7 @@ private fun PermissionGate(onRequest: () -> Unit, onOpenSettings: () -> Unit) {
             textAlign = TextAlign.Center,
             modifier = Modifier.padding(top = 8.dp),
         )
-        androidx.compose.material3.TextButton(onClick = onOpenSettings) {
+        TextButton(onClick = onOpenSettings) {
             Text("Open settings")
         }
     }
