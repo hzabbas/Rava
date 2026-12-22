@@ -39,6 +39,7 @@ data class PlaybackState(
  * single flow. The UI only reads [state] and calls commands; it never touches
  * the player directly.
  */
+@androidx.annotation.OptIn(androidx.media3.common.util.UnstableApi::class)
 class PlaybackRepository(
     private val context: Context,
     private val scope: CoroutineScope,

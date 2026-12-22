@@ -32,10 +32,13 @@
             </intent-filter>
         </activity>
 
+        <!-- Exported so system media controls (notification, lock screen,
+             Bluetooth) can bind to the session; access is gated by Media3. -->
         <service
             android:name=".playback.PlaybackService"
             android:exported="true"
-            android:foregroundServiceType="mediaPlayback">
+            android:foregroundServiceType="mediaPlayback"
+            tools:ignore="ExportedService">
             <intent-filter>
                 <action android:name="androidx.media3.session.MediaSessionService" />
             </intent-filter>

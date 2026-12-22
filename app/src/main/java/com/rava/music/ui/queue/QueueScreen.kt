@@ -88,7 +88,7 @@ fun QueueScreen(
                 isDragged = dragState.draggingIndex == index,
                 onPlay = { viewModel.playAt(index) },
                 onRemove = { viewModel.remove(index) },
-                dragHandleModifier = Modifier.dragHandle(dragState, index, rowHeightPx),
+                modifier = Modifier.dragHandle(dragState, index, rowHeightPx),
             )
         }
     }
@@ -104,7 +104,7 @@ private fun QueueRow(
     isDragged: Boolean,
     onPlay: () -> Unit,
     onRemove: () -> Unit,
-    dragHandleModifier: Modifier,
+    modifier: Modifier = Modifier,
 ) {
     val accent = MaterialTheme.colorScheme.primary
     Row(
@@ -167,7 +167,7 @@ private fun QueueRow(
             Icons.Rounded.DragHandle,
             contentDescription = "Reorder",
             tint = MaterialTheme.colorScheme.onSurfaceVariant,
-            modifier = dragHandleModifier.size(32.dp),
+            modifier = modifier.size(32.dp),
         )
     }
 }
