@@ -2,7 +2,6 @@ package com.rava.music.data.source
 
 import android.content.ContentResolver
 import android.content.ContentUris
-import android.net.Uri
 import android.provider.MediaStore
 import com.rava.music.data.model.Track
 import kotlinx.coroutines.Dispatchers
@@ -66,7 +65,4 @@ class MediaStoreSource(private val contentResolver: ContentResolver) {
         }
         tracks
     }
-
-    fun albumArtUri(albumId: Long): Uri =
-        ContentUris.withAppendedId(Uri.parse("content://media/external/audio/albumart"), albumId)
 }

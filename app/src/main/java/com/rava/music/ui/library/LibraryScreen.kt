@@ -6,6 +6,7 @@ import android.provider.Settings
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -102,12 +103,20 @@ fun LibraryScreen(
             message = "No audio files were found on this device yet.",
         )
 
-        else -> TrackList(tracks = uiState.tracks)
+        else -> TrackList(
+            tracks = uiState.tracks,
+            nowPlayingId = uiState.nowPlayingId,
+            onTrackClick = viewModel::playTrack,
+        )
     }
 }
 
 @Composable
-private fun TrackList(tracks: List<Track>) {
+private fun TrackList(
+    tracks: List<Track>,
+    nowPlayingId: Long?,
+    onTrackClick: (Track) -> Unit,
+) {
     LazyColumn(
         contentPadding = PaddingValues(horizontal = 16.dp, vertical = 12.dp),
         verticalArrangement = Arrangement.spacedBy(4.dp),
@@ -124,18 +133,28 @@ private fun TrackList(tracks: List<Track>) {
             }
         }
         items(tracks, key = { it.id }) { track ->
-            TrackRow(track)
+            TrackRow(
+                track = track,
+                isNowPlaying = track.id == nowPlayingId,
+                onClick = { onTrackClick(track) },
+            )
         }
     }
 }
 
 @Composable
-private fun TrackRow(track: Track) {
+private fun TrackRow(track: Track, isNowPlaying: Boolean, onClick: () -> Unit) {
+    val accent = MaterialTheme.colorScheme.primary
     Row(
         verticalAlignment = Alignment.CenterVertically,
         modifier = Modifier
             .fillMaxWidth()
             .clip(RoundedCornerShape(14.dp))
+            .background(
+                if (isNowPlaying) MaterialTheme.colorScheme.surfaceVariant
+                else androidx.compose.ui.graphics.Color.Transparent,
+            )
+            .clickable(onClick = onClick)
             .padding(horizontal = 8.dp, vertical = 8.dp),
     ) {
         TrackArtwork(track, Modifier.size(52.dp), cornerRadius = 10.dp)
@@ -144,6 +163,7 @@ private fun TrackRow(track: Track) {
             Text(
                 text = track.title,
                 style = MaterialTheme.typography.titleMedium,
+                color = if (isNowPlaying) accent else MaterialTheme.colorScheme.onSurface,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
             )
