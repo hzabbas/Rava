@@ -3,7 +3,7 @@ package com.rava.music.ui.navigation
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.Category
 import androidx.compose.material.icons.outlined.LibraryMusic
-import androidx.compose.material.icons.outlined.QueueMusic
+import androidx.compose.material.icons.automirrored.outlined.QueueMusic
 import androidx.compose.ui.graphics.vector.ImageVector
 
 object Routes {
@@ -20,7 +20,7 @@ sealed class Destination(
 ) {
     data object Library : Destination(Routes.LIBRARY, "Library", Icons.Outlined.LibraryMusic)
     data object Categories : Destination(Routes.CATEGORIES, "Categories", Icons.Outlined.Category)
-    data object Queue : Destination(Routes.QUEUE, "Queue", Icons.Outlined.QueueMusic)
+    data object Queue : Destination(Routes.QUEUE, "Queue", Icons.AutoMirrored.Outlined.QueueMusic)
 }
 
 val TopLevelDestinations = listOf(

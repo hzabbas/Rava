@@ -4,6 +4,7 @@ import android.content.Context
 import com.rava.music.data.local.RavaDatabase
 import com.rava.music.data.repository.CategoryRepository
 import com.rava.music.data.repository.MusicLibraryRepository
+import com.rava.music.data.source.FileSystemSource
 import com.rava.music.data.source.MediaStoreSource
 import com.rava.music.playback.PlaybackRepository
 import kotlinx.coroutines.CoroutineScope
@@ -22,10 +23,17 @@ class AppContainer(private val context: Context) {
         MediaStoreSource(context.contentResolver)
     }
 
+    private val fileSystemSource: FileSystemSource by lazy { FileSystemSource() }
+
     private val database: RavaDatabase by lazy { RavaDatabase.build(context) }
 
     val musicLibraryRepository: MusicLibraryRepository by lazy {
-        MusicLibraryRepository(mediaStoreSource, applicationScope)
+        MusicLibraryRepository(
+            context = context.applicationContext,
+            mediaStoreSource = mediaStoreSource,
+            fileSystemSource = fileSystemSource,
+            scope = applicationScope,
+        )
     }
 
     val playbackRepository: PlaybackRepository by lazy {

@@ -12,10 +12,14 @@ object MetadataFallback {
 
     private val unknownMarkers = setOf("<unknown>", "unknown", "", "null")
 
-    fun resolveTitle(rawTitle: String?, trackId: Long): String {
+    fun resolveTitle(rawTitle: String?, trackId: Long): String =
+        resolveTitle(rawTitle, "$UNTITLED $trackId")
+
+    /** Uses [fallbackName] (usually the file name) when the tag is missing. */
+    fun resolveTitle(rawTitle: String?, fallbackName: String): String {
         val title = rawTitle?.trim()
         return if (title.isNullOrEmpty() || title.lowercase() in unknownMarkers) {
-            "$UNTITLED $trackId"
+            fallbackName.ifBlank { UNTITLED }
         } else {
             title
         }

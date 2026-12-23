@@ -17,13 +17,16 @@ import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import coil.compose.SubcomposeAsyncImage
+import coil.request.ImageRequest
+import androidx.compose.ui.platform.LocalContext
 import com.rava.music.data.model.Track
 import kotlin.math.abs
 
 /**
  * Track cover: embedded or album artwork when available, otherwise a
- * generated gradient cover whose colors are derived from the track itself,
- * so every track looks distinct and stable across launches.
+ * generated gradient cover whose colors derive from the track itself, so
+ * every track looks distinct and stable across launches. Requests are sized
+ * to the slot, so a 50dp row thumbnail is not decoded at full image size.
  */
 @Composable
 fun TrackArtwork(
@@ -32,8 +35,12 @@ fun TrackArtwork(
     cornerRadius: Dp = 10.dp,
 ) {
     val shape = RoundedCornerShape(cornerRadius)
+    val context = LocalContext.current
     SubcomposeAsyncImage(
-        model = AudioArtwork(track.uri, albumArtUri(track.albumId)),
+        model = ImageRequest.Builder(context)
+            .data(AudioArtwork(track.uri, albumArtUri(track.albumId)))
+            .crossfade(true)
+            .build(),
         contentDescription = null,
         contentScale = ContentScale.Crop,
         modifier = modifier.clip(shape),

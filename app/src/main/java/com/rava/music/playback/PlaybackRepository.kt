@@ -49,6 +49,7 @@ class PlaybackRepository(
     val state: StateFlow<PlaybackState> = _state.asStateFlow()
 
     private var controller: MediaController? = null
+    private var controllerFuture: com.google.common.util.concurrent.ListenableFuture<MediaController>? = null
     private var positionTicker: Job? = null
 
     private val listener = object : Player.Listener {
@@ -72,12 +73,14 @@ class PlaybackRepository(
                 context,
                 ComponentName(context, PlaybackService::class.java),
             )
+            val future = MediaController.Builder(context, sessionToken).buildAsync()
             val controller = try {
-                MediaController.Builder(context, sessionToken).buildAsync().await()
+                future.await()
             } catch (_: Exception) {
                 // The service could not be started; the UI stays in its empty state.
                 return@launch
             }
+            controllerFuture = future
             controller.addListener(listener)
             this@PlaybackRepository.controller = controller
             publish(controller)
@@ -166,6 +169,15 @@ class PlaybackRepository(
 
     fun removeQueueItem(index: Int) {
         controller?.removeMediaItem(index)
+    }
+
+    /** Releases the controller; called when the owning scope goes away. */
+    fun dispose() {
+        positionTicker?.cancel()
+        controller?.removeListener(listener)
+        controllerFuture?.let(MediaController::releaseFuture)
+        controller = null
+        controllerFuture = null
     }
 
     private fun publish(player: Player) {

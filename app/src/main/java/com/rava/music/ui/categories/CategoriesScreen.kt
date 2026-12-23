@@ -22,7 +22,6 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Add
 import androidx.compose.material.icons.rounded.Category
 import androidx.compose.material.icons.rounded.Delete
-import androidx.compose.material.icons.rounded.Edit
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.ExtendedFloatingActionButton
 import androidx.compose.material3.FilledTonalIconButton
@@ -30,7 +29,6 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
-import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -45,46 +43,30 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import androidx.lifecycle.viewmodel.compose.viewModel
+import com.rava.music.core.ui.components.GlassSurface
 import com.rava.music.domain.model.Category
 import com.rava.music.domain.model.CategoryColors
 import com.rava.music.domain.model.CategoryIcons
+import com.rava.music.ui.RavaViewModel
 import com.rava.music.ui.common.EmptyState
 
 @Composable
-fun CategoriesScreen(
-    viewModel: CategoriesViewModel = viewModel(factory = CategoriesViewModelFactory),
-) {
-    val categories by viewModel.categories.collectAsStateWithLifecycle()
+fun CategoriesScreen(viewModel: RavaViewModel) {
+    val categories by viewModel.categoriesState.collectAsStateWithLifecycle()
     var editing by remember { mutableStateOf<Category?>(null) }
     var creating by remember { mutableStateOf(false) }
     var deleting by remember { mutableStateOf<Category?>(null) }
 
-    Scaffold(
-        containerColor = MaterialTheme.colorScheme.background,
-        floatingActionButton = {
-            ExtendedFloatingActionButton(
-                onClick = { creating = true },
-                icon = { Icon(Icons.Rounded.Add, contentDescription = null) },
-                text = { Text("New category") },
-            )
-        },
-    ) { padding ->
+    Box(Modifier.fillMaxSize()) {
         if (categories.isEmpty()) {
             EmptyState(
                 icon = Icons.Rounded.Category,
                 title = "No categories yet",
                 message = "Create a category to start organizing your music.",
-                modifier = Modifier.padding(padding),
             )
         } else {
             LazyColumn(
-                contentPadding = PaddingValues(
-                    start = 16.dp,
-                    end = 16.dp,
-                    top = padding.calculateTopPadding() + 12.dp,
-                    bottom = padding.calculateBottomPadding() + 96.dp,
-                ),
+                contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 16.dp, bottom = 100.dp),
                 verticalArrangement = Arrangement.spacedBy(10.dp),
                 modifier = Modifier.fillMaxSize(),
             ) {
@@ -92,7 +74,7 @@ fun CategoriesScreen(
                     Column(Modifier.padding(bottom = 8.dp)) {
                         Text("Categories", style = MaterialTheme.typography.displaySmall)
                         Text(
-                            "Long-press a track in your library and drop it on one of these.",
+                            "Long-press a track and drop it on one of these.",
                             style = MaterialTheme.typography.bodyMedium,
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
                         )
@@ -107,6 +89,17 @@ fun CategoriesScreen(
                 }
             }
         }
+
+        ExtendedFloatingActionButton(
+            onClick = { creating = true },
+            containerColor = MaterialTheme.colorScheme.primary,
+            contentColor = MaterialTheme.colorScheme.onPrimary,
+            icon = { Icon(Icons.Rounded.Add, contentDescription = null) },
+            text = { Text("New category") },
+            modifier = Modifier
+                .align(Alignment.BottomEnd)
+                .padding(20.dp),
+        )
     }
 
     val editorTarget = when {
@@ -120,8 +113,8 @@ fun CategoriesScreen(
             onDismiss = { creating = false; editing = null },
             onConfirm = { name, color, icon ->
                 when (editorTarget) {
-                    is CategoryEditorTarget.New -> viewModel.add(name, color, icon)
-                    is CategoryEditorTarget.Edit -> viewModel.update(
+                    is CategoryEditorTarget.New -> viewModel.addCategory(name, color, icon)
+                    is CategoryEditorTarget.Edit -> viewModel.updateCategory(
                         editorTarget.category.copy(name = name, color = color, iconKey = icon),
                     )
                 }
@@ -139,7 +132,7 @@ fun CategoriesScreen(
             confirmButton = {
                 TextButton(
                     onClick = {
-                        viewModel.delete(target)
+                        viewModel.deleteCategory(target)
                         deleting = null
                     },
                 ) { Text("Delete") }
@@ -153,49 +146,53 @@ fun CategoriesScreen(
 
 @Composable
 private fun CategoryCard(category: Category, onEdit: () -> Unit, onDelete: () -> Unit) {
-    Row(
-        verticalAlignment = Alignment.CenterVertically,
+    GlassSurface(
+        cornerRadius = 20.dp,
+        tint = category.color.copy(alpha = 0.10f),
+        border = category.color.copy(alpha = 0.25f),
         modifier = Modifier
             .fillMaxWidth()
-            .clip(RoundedCornerShape(18.dp))
-            .background(MaterialTheme.colorScheme.surface)
-            .clickable(onClick = onEdit)
-            .padding(14.dp),
+            .clickable(onClick = onEdit),
     ) {
-        Box(
-            contentAlignment = Alignment.Center,
-            modifier = Modifier
-                .size(46.dp)
-                .clip(CircleShape)
-                .background(category.color.copy(alpha = 0.18f)),
+        Row(
+            verticalAlignment = Alignment.CenterVertically,
+            modifier = Modifier.padding(14.dp),
         ) {
-            Icon(
-                categoryIcon(category.iconKey),
-                contentDescription = null,
-                tint = category.color,
-                modifier = Modifier.size(24.dp),
-            )
-        }
-        Spacer(Modifier.width(14.dp))
-        Column(Modifier.weight(1f)) {
-            Text(
-                category.name,
-                style = MaterialTheme.typography.titleMedium,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis,
-            )
-            Text(
-                if (category.trackCount == 1) "1 track" else "${category.trackCount} tracks",
-                style = MaterialTheme.typography.bodyMedium,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-            )
-        }
-        IconButton(onClick = onDelete) {
-            Icon(
-                Icons.Rounded.Delete,
-                contentDescription = "Delete ${category.name}",
-                tint = MaterialTheme.colorScheme.onSurfaceVariant,
-            )
+            Box(
+                contentAlignment = Alignment.Center,
+                modifier = Modifier
+                    .size(46.dp)
+                    .clip(CircleShape)
+                    .background(category.color.copy(alpha = 0.18f)),
+            ) {
+                Icon(
+                    categoryIcon(category.iconKey),
+                    contentDescription = null,
+                    tint = category.color,
+                    modifier = Modifier.size(24.dp),
+                )
+            }
+            Spacer(Modifier.width(14.dp))
+            Column(Modifier.weight(1f)) {
+                Text(
+                    category.name,
+                    style = MaterialTheme.typography.titleMedium,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                )
+                Text(
+                    if (category.trackCount == 1) "1 track" else "${category.trackCount} tracks",
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            }
+            IconButton(onClick = onDelete) {
+                Icon(
+                    Icons.Rounded.Delete,
+                    contentDescription = "Delete ${category.name}",
+                    tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            }
         }
     }
 }
@@ -277,9 +274,7 @@ private fun ColorSwatch(color: Color, selected: Boolean, onClick: () -> Unit) {
             .size(34.dp)
             .clip(CircleShape)
             .background(color)
-            .then(
-                if (selected) Modifier.padding(3.dp) else Modifier,
-            )
+            .then(if (selected) Modifier.padding(3.dp) else Modifier)
             .clickable(onClick = onClick),
     ) {
         if (selected) {

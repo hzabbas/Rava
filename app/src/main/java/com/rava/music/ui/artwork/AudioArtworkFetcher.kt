@@ -1,7 +1,6 @@
 package com.rava.music.ui.artwork
 
 import android.content.Context
-import android.graphics.Bitmap
 import android.media.MediaMetadataRetriever
 import android.net.Uri
 import coil.ImageLoader
@@ -59,7 +58,11 @@ class AudioArtworkFetcher(
     }
 }
 
-/** Coil model describing where a track's artwork can be found. */
+/**
+ * Coil model describing where a track's artwork can be found. A data class on
+ * purpose: Coil keys its memory cache by model equality, so equal tracks reuse
+ * the decoded bitmap instead of re-reading the file.
+ */
 data class AudioArtwork(
     val trackUri: String,
     val albumArtUri: String?,

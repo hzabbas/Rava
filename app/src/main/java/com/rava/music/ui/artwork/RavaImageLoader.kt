@@ -8,6 +8,7 @@ import coil.ImageLoaderFactory
 class RavaImageLoader(private val context: Context) : ImageLoaderFactory {
     override fun newImageLoader(): ImageLoader = ImageLoader.Builder(context)
         .components { add(AudioArtworkFetcher.Factory()) }
-        .crossfade(true)
+        .crossfade(180)
+        .respectCacheHeaders(false)
         .build()
 }

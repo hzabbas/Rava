@@ -20,21 +20,28 @@ class PlaybackService : MediaSessionService() {
 
     override fun onCreate() {
         super.onCreate()
-        val player = ExoPlayer.Builder(this)
-            .setAudioAttributes(
-                AudioAttributes.Builder()
-                    .setUsage(C.USAGE_MEDIA)
-                    .setContentType(C.AUDIO_CONTENT_TYPE_MUSIC)
-                    .build(),
-                true,
-            )
-            .setHandleAudioBecomingNoisy(true)
-            .setWakeMode(C.WAKE_MODE_LOCAL)
-            .build()
+        // A failure here must not take the whole app down at startup: the UI
+        // still works (library, categories) and playback simply stays idle.
+        try {
+            val player = ExoPlayer.Builder(this)
+                .setAudioAttributes(
+                    AudioAttributes.Builder()
+                        .setUsage(C.USAGE_MEDIA)
+                        .setContentType(C.AUDIO_CONTENT_TYPE_MUSIC)
+                        .build(),
+                    true,
+                )
+                .setHandleAudioBecomingNoisy(true)
+                .setWakeMode(C.WAKE_MODE_LOCAL)
+                .build()
 
-        mediaSession = MediaSession.Builder(this, player)
-            .setBitmapLoader(TrackBitmapLoader(this))
-            .build()
+            mediaSession = MediaSession.Builder(this, player)
+                .setBitmapLoader(TrackBitmapLoader(this))
+                .build()
+        } catch (e: Exception) {
+            android.util.Log.e("PlaybackService", "Failed to create media session", e)
+            stopSelf()
+        }
     }
 
     override fun onGetSession(controllerInfo: MediaSession.ControllerInfo): MediaSession? =

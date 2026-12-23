@@ -2,20 +2,28 @@ package com.rava.music.core.ui.theme
 
 import androidx.compose.ui.graphics.Color
 
-// Core palette
-val Ink = Color(0xFF0B0B0F)
-val InkRaised = Color(0xFF14151A)
-val InkHigh = Color(0xFF1D1F26)
-val Amber = Color(0xFFFFB35C)
+// Core palette: a deep ink base with warm amber as the signature accent.
+val Ink = Color(0xFF07070B)
+val InkRaised = Color(0xFF101018)
+val InkHigh = Color(0xFF1A1B25)
+val Amber = Color(0xFFFFB866)
+val AmberDeep = Color(0xFFE8933A)
 val Coral = Color(0xFFFF7A59)
 val Sky = Color(0xFF7DD3FC)
-val Mist = Color(0xFFE7E5EA)
-val Slate = Color(0xFF9B9AA6)
+val Mist = Color(0xFFF1EFF4)
+val Slate = Color(0xFFA6A4B1)
+val SlateDim = Color(0xFF6E6C7A)
 
-// Default category colors
-val ChillColor = Color(0xFF38BDF8)
-val DriveColor = Color(0xFFFB923C)
-val WorkoutColor = Color(0xFFF43F5E)
-val FocusColor = Color(0xFFA78BFA)
-val SadColor = Color(0xFF64748B)
-val PartyColor = Color(0xFFF472B6)
+// Glass tokens
+val GlassTint = Color(0x14FFFFFF)
+val GlassTintStrong = Color(0x1FFFFFFF)
+val GlassBorder = Color(0x26FFFFFF)
+val GlassBorderSoft = Color(0x14FFFFFF)
+val GlassHighlight = Color(0x33FFFFFF)
+val Scrim = Color(0x99000000)
+
+// Ambient background hues for the blurred aurora behind glass.
+val AuroraAmber = Color(0xFFFF8A3D)
+val AuroraViolet = Color(0xFF7C5CFF)
+val AuroraTeal = Color(0xFF14B8A6)
+val AuroraRose = Color(0xFFF43F5E)
