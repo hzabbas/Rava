@@ -57,6 +57,17 @@ android {
     buildFeatures {
         compose = true
     }
+
+    // One APK per CPU architecture. universalApk stays on so a build still
+    // produces a single install-anywhere artifact.
+    splits {
+        abi {
+            isEnable = true
+            reset()
+            include("armeabi-v7a", "arm64-v8a", "x86", "x86_64")
+            isUniversalApk = true
+        }
+    }
 }
 
 ksp {

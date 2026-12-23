@@ -9,6 +9,7 @@ import com.rava.music.data.model.Track
 import com.rava.music.playback.MediaItemMapping.toMediaItem
 import com.rava.music.playback.MediaItemMapping.toTrack
 import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -61,7 +62,12 @@ class PlaybackRepository(
     }
 
     init {
-        scope.launch {
+        // MediaController is thread-confined to the thread that built it, and
+        // its listener callbacks arrive on that thread. Build it on the main
+        // thread (Application.onCreate runs there) and every later call to the
+        // controller happens there too.
+        val mainDispatcher = Dispatchers.Main.immediate
+        scope.launch(mainDispatcher) {
             val sessionToken = SessionToken(
                 context,
                 ComponentName(context, PlaybackService::class.java),
@@ -77,7 +83,7 @@ class PlaybackRepository(
             publish(controller)
             _state.update { it.copy(isReady = true) }
         }
-        positionTicker = scope.launch {
+        positionTicker = scope.launch(mainDispatcher) {
             while (isActive) {
                 controller?.let { player ->
                     if (player.isPlaying) {

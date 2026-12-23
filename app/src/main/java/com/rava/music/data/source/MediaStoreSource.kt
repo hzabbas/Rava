@@ -30,13 +30,21 @@ class MediaStoreSource(private val contentResolver: ContentResolver) {
         val sortOrder = "${MediaStore.Audio.Media.TITLE} COLLATE NOCASE ASC"
 
         val tracks = mutableListOf<Track>()
-        contentResolver.query(
-            MediaStore.Audio.Media.EXTERNAL_CONTENT_URI,
-            projection,
-            selection,
-            null,
-            sortOrder,
-        )?.use { cursor ->
+        // Access can be revoked between the UI permission check and this query,
+        // or be reported granted while the provider still denies it. An empty
+        // library is the correct degraded state; crashing at startup is not.
+        val cursor = try {
+            contentResolver.query(
+                MediaStore.Audio.Media.EXTERNAL_CONTENT_URI,
+                projection,
+                selection,
+                null,
+                sortOrder,
+            )
+        } catch (_: SecurityException) {
+            null
+        }
+        cursor?.use { cursor ->
             val idCol = cursor.getColumnIndexOrThrow(MediaStore.Audio.Media._ID)
             val titleCol = cursor.getColumnIndexOrThrow(MediaStore.Audio.Media.TITLE)
             val artistCol = cursor.getColumnIndexOrThrow(MediaStore.Audio.Media.ARTIST)
